@@ -50,4 +50,62 @@ export class Application {
         if (!data) return null;
         return new Application(data);
     }
+
+    /**
+     * Find all applications for a candidate
+     * @param candidateId - The candidate ID
+     * @returns Array of applications
+     */
+    static async findByCandidateId(candidateId: number): Promise<Application[]> {
+        const applications = await prisma.application.findMany({
+            where: { candidateId: candidateId }
+        });
+        return applications.map((app: any) => new Application(app));
+    }
+
+    /**
+     * Get all candidates for a specific position with interview data
+     * @param positionId - The position ID
+     * @returns Applications with candidate, interview step, and interviews data
+     */
+    static async findByPositionWithDetails(positionId: number) {
+        return await prisma.application.findMany({
+            where: {
+                positionId: positionId
+            },
+            include: {
+                candidate: true,
+                interviewStep: true,
+                interviews: {
+                    select: {
+                        score: true
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Update the interview step for a candidate's application
+     * @param candidateId - The candidate ID
+     * @param newInterviewStepId - The new interview step ID
+     * @returns Updated application with full details
+     */
+    static async updateCandidateStage(candidateId: number, newInterviewStepId: number) {
+        // Update all applications for this candidate
+        await prisma.application.updateMany({
+            where: { candidateId: candidateId },
+            data: { currentInterviewStep: newInterviewStepId }
+        });
+
+        // Return the first updated application with full details
+        return await prisma.application.findFirst({
+            where: { candidateId: candidateId },
+            include: {
+                candidate: true,
+                interviewStep: true,
+                position: true
+            }
+        });
+    }
 }

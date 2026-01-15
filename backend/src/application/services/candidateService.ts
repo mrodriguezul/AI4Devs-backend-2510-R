@@ -3,6 +3,8 @@ import { validateCandidateData } from '../validator';
 import { Education } from '../../domain/models/Education';
 import { WorkExperience } from '../../domain/models/WorkExperience';
 import { Resume } from '../../domain/models/Resume';
+import { Application } from '../../domain/models/Application';
+import { InterviewStep } from '../../domain/models/InterviewStep';
 
 export const addCandidate = async (candidateData: any) => {
     try {
@@ -62,4 +64,35 @@ export const findCandidateById = async (id: number): Promise<Candidate | null> =
         console.error('Error al buscar el candidato:', error);
         throw new Error('Error al recuperar el candidato');
     }
+};
+
+/**
+ * Update the current interview step for a candidate's application
+ * @param candidateId - The ID of the candidate
+ * @param newInterviewStepId - The new interview step ID to set
+ * @returns Updated application data
+ */
+export const updateCandidateStage = async (candidateId: number, newInterviewStepId: number) => {
+    // Verify candidate exists using domain model
+    const candidate = await Candidate.findOne(candidateId);
+    if (!candidate) {
+        throw new Error('Candidate not found');
+    }
+
+    // Verify interview step exists using domain model
+    const interviewStep = await InterviewStep.findOne(newInterviewStepId);
+    if (!interviewStep) {
+        throw new Error('Interview step not found');
+    }
+
+    // Find the candidate's applications using domain model
+    const applications = await Application.findByCandidateId(candidateId);
+    if (applications.length === 0) {
+        throw new Error('No applications found for this candidate');
+    }
+
+    // Update candidate's stage using domain model method
+    const updatedApplication = await Application.updateCandidateStage(candidateId, newInterviewStepId);
+
+    return updatedApplication;
 };
